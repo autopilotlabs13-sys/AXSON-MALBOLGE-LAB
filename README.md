@@ -5,8 +5,7 @@
 Malbolge, created by Ben Olmstead in 1998, is widely regarded as one of the most
 difficult programming languages ever designed. Its instructions are encrypted
 after every step, and its memory is filled with the output of a non-trivial
-function, so programs are very hard to write by hand. The first Hello World
-program took years to produce.
+function, so programs are very hard to write by hand.
 
 This project treats Malbolge as a research subject rather than a joke. It
 provides a faithful interpreter checked against the original C source, an
