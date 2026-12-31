@@ -1,10 +1,24 @@
 # AXSON MALBOLGE LAB
 
-Engineering research tooling for **Malbolge**, the esoteric language designed to
-be almost impossible to program. The lab provides a Malbolge interpreter, an
-isolated runtime with timeouts and limits, a program library with genuine `.mb`
-sources, an I/O and validation harness, a benchmark laboratory with JSON/CSV
-export, experiment records, and a React dashboard served by FastAPI.
+**Engineering Intelligence Through the World's Most Unconventional Programming Language.**
+
+Malbolge, created by Ben Olmstead in 1998, is widely regarded as one of the most
+difficult programming languages ever designed. Its instructions are encrypted
+after every step, and its memory is filled with the output of a non-trivial
+function, so programs are very hard to write by hand. The first Hello World
+program took years to produce.
+
+This project treats Malbolge as a research subject rather than a joke. It
+provides a faithful interpreter checked against the original C source, an
+isolated runtime with timeouts and limits, a program library of published
+Malbolge programs, input/output and validation tools, a benchmark laboratory
+with JSON/CSV export, experiment records, and a React dashboard served by
+FastAPI.
+
+It is useful for studying how a language with an unusual execution model
+behaves, for testing interpreters against a reference, and for teaching how
+sandboxed execution of untrusted code can be built. It is a research tool for
+a single user on a local machine, not a production service.
 
 ## Status
 
