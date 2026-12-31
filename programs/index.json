@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "programs": [
+    {
+      "id": "hello_cooke",
+      "title": "Hello, world (Andrew Cooke)",
+      "file": "hello_cooke.mb",
+      "description": "Early Malbolge program found by a beam search written by Andrew Cooke. Prints a greeting and halts.",
+      "provenance": "Raw source fetched from https://gist.githubusercontent.com/iczelia/a1fe6913aaff8edea515b4af385368fe/raw/hello.mb (linked from the Wikipedia Malbolge article). The expected output 'Hello, world.' was observed from this interpreter; it has not been checked against an independent Malbolge implementation or an official output file.",
+      "cases": [
+        {
+          "name": "no_input",
+          "stdin_text": "",
+          "expected_output": "Hello, world.",
+          "match": "exact",
+          "expected_status": "halted",
+          "max_steps": 100000
+        }
+      ]
+    },
+    {
+      "id": "cat",
+      "title": "Cat (copy input to output)",
+      "file": "cat.mb",
+      "description": "Echoes standard input. Per the specification it never halts on end-of-input; it emits byte 168 forever after the input is exhausted, so cases use a step budget.",
+      "provenance": "Source from the Malbolge specification examples (Ben Olmstead, 1998) as reproduced at https://esolangs.org/wiki/Malbolge (section 'Cat'). Verified by running it in this interpreter.",
+      "cases": [
+        {
+          "name": "abc",
+          "stdin_text": "abc",
+          "expected_output": "abc",
+          "match": "prefix",
+          "expected_status": "step_limit",
+          "max_steps": 20000
+        }
+      ]
+    }
+  ]
+}
