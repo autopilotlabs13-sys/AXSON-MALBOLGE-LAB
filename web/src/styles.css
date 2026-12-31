@@ -4,6 +4,7 @@ body { margin: 0; }
 .shell { display: grid; grid-template-columns: 240px 1fr; min-height: 100vh; }
 .sidebar { border-right: 1px solid var(--line); padding: 20px 14px; display: flex; flex-direction: column; gap: 18px; }
 .brand { display: flex; flex-direction: column; gap: 4px; }
+.brand-logo { width: 64px; height: 64px; border-radius: 12px; margin-bottom: 8px; }
 .brand span, .status, .muted { color: var(--muted); font-size: 0.85rem; }
 nav { display: flex; flex-direction: column; gap: 4px; }
 main { padding: 24px 32px; max-width: 1200px; width: 100%; }

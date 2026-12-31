@@ -1,5 +1,9 @@
 # AXSON MALBOLGE LAB
 
+<p align="center">
+  <img src="docs/assets/logo.webp" alt="AXSON MALBOLGE LAB logo" width="360" />
+</p>
+
 **Engineering Intelligence Through the World's Most Unconventional Programming Language.**
 
 Malbolge, created by Ben Olmstead in 1998, is widely regarded as one of the most
@@ -18,6 +22,19 @@ It is useful for studying how a language with an unusual execution model
 behaves, for testing interpreters against a reference, and for teaching how
 sandboxed execution of untrusted code can be built. It is a research tool for
 a single user on a local machine, not a production service.
+
+## Screenshots
+
+The dashboard runs locally on `127.0.0.1` (see [Quick start](#quick-start)). The
+screenshots below were captured from the build in this repository.
+
+| Overview | Program library |
+| --- | --- |
+| ![Overview](docs/screenshots/01-overview.png) | ![Program library](docs/screenshots/02-program-library.png) |
+| **Execution console** | **Validation** |
+| ![Execution console](docs/screenshots/03-execution-console.png) | ![Validation](docs/screenshots/04-validation.png) |
+| **Benchmarks** | **Experiments** |
+| ![Benchmarks](docs/screenshots/05-benchmarks.png) | ![Experiments](docs/screenshots/06-experiments.png) |
 
 ## Status
 

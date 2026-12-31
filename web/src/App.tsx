@@ -48,6 +48,7 @@ export default function App() {
     <div className="shell">
       <aside className="sidebar">
         <div className="brand">
+          <img className="brand-logo" src="/logo.webp" alt="AXSON MALBOLGE LAB logo" width="64" height="64" />
           <strong>AXSON MALBOLGE LAB</strong>
           <span>Engineering intelligence through an unconventional language</span>
         </div>
@@ -90,7 +91,7 @@ function Overview({ programs }: { programs: ProgramSummary[] }) {
       <h2>Status of this build</h2>
       <ul>
         <li>Implemented: interpreter, isolated runtime, library, I/O lab, validator, benchmarks with JSON/CSV export, experiment records.</li>
-        <li>Not implemented: user-uploaded program storage, memory limits on macOS, multi-user access control.</li>
+        <li>Not implemented: user-uploaded program storage, hard memory limits (a watchdog is used instead), authentication or multi-user access control.</li>
       </ul>
     </section>
   );
