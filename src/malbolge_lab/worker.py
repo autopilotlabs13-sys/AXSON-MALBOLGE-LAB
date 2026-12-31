@@ -23,8 +23,22 @@ def _cpu_seconds() -> float | None:
     return round(usage.ru_utime + usage.ru_stime, 6)
 
 
+def _apply_cpu_limit(seconds: int) -> bool:
+    """Cap this process's CPU time. RLIMIT_CPU is settable on macOS, unlike RLIMIT_AS."""
+    try:
+        import resource
+    except ImportError:  # Windows
+        return False
+    try:
+        resource.setrlimit(resource.RLIMIT_CPU, (seconds, seconds))
+    except (ValueError, OSError):
+        return False
+    return True
+
+
 def main() -> int:
     request = json.loads(sys.stdin.buffer.read().decode("utf-8"))
+    _apply_cpu_limit(int(request.get("cpu_limit_s", 0)) or 0)
     source: str = request["source"]
     stdin = base64.b64decode(request["stdin_b64"])
     max_steps = int(request["max_steps"])

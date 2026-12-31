@@ -143,12 +143,19 @@ def _ascii_whitespace(ch: str) -> bool:
 def load_program(source: str | bytes) -> list[int]:
     """Validate a source program and build its initial memory image.
 
-    Raises MalbolgeSyntaxError for characters outside the graphic ASCII
-    range, for non-whitespace characters that are not valid instructions at
-    their position, and for programs shorter than two instructions (the
-    specification leaves that case undefined).
+    Matches the original reference loader (research/audit): whitespace is
+    skipped; every character in 33..126 must be a valid instruction at its
+    position; other bytes are stored unchecked and fault only if fetched.
+    Text must be single-byte (latin-1). Programs with fewer than two
+    instruction characters are rejected because the specification leaves
+    that case undefined and the reference reads out of bounds.
     """
-    text = source.decode("latin-1") if isinstance(source, bytes) else source
+    if isinstance(source, bytes):
+        text = source.decode("latin-1")
+    else:
+        if any(ord(ch) > 255 for ch in source):
+            raise MalbolgeSyntaxError("source must contain single-byte (latin-1) characters only")
+        text = source
     chars = [ch for ch in text if not _ascii_whitespace(ch)]
     n = len(chars)
     if n < 2:
@@ -159,9 +166,7 @@ def load_program(source: str | bytes) -> list[int]:
     mem = [0] * MEM_SIZE
     for i, ch in enumerate(chars):
         code = ord(ch)
-        if not 33 <= code <= 126:
-            raise MalbolgeSyntaxError(f"character {code!r} at position {i} is outside 33..126")
-        if (code + i) % 94 not in DEFINED_OPS:
+        if 33 <= code <= 126 and (code + i) % 94 not in DEFINED_OPS:
             raise MalbolgeSyntaxError(
                 f"character {ch!r} at position {i} is not a valid Malbolge instruction there"
             )

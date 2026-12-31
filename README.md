@@ -18,9 +18,10 @@ export, experiment records, and a React dashboard served by FastAPI.
 | SQLite experiment and benchmark store (`store`) | Implemented, tested |
 | FastAPI service (`api`) | Implemented, tested |
 | React + TypeScript dashboard (`web/`) | Implemented, typechecked, built, checked in a browser |
-| Automated tests | 67 passing (see TESTING.md) |
-| Authentication, multi-user, user program uploads | Not implemented |
-| Memory limits on macOS | Not enforced (see SECURITY.md) |
+| Automated tests | 85 backend + 13 dashboard passing (see TESTING.md) |
+| Authentication, multi-user, user program uploads, OS-level sandbox | Not implemented |
+| Differential check against the original C interpreter | Done for the listed programs and 400 fuzzed programs; see docs/evidence |
+| Memory limit | Watchdog polling resident memory (not a hard limit); see SECURITY.md |
 
 ## Quick start
 
@@ -29,8 +30,8 @@ See [INSTALLATION.md](INSTALLATION.md). In short:
 ```bash
 python3 -m venv .venv && .venv/bin/pip install -e ".[test,web]"
 .venv/bin/python -m pytest -q
-(cd web && npm install && npm run build)
-PYTHONPATH=src .venv/bin/uvicorn malbolge_lab.api:app --host 127.0.0.1 --port 8000
+(cd web && npm install && npm test && npm run build)
+.venv/bin/python -m malbolge_lab.serve   # 127.0.0.1:8000 only
 ```
 
 ## Documents
@@ -38,6 +39,6 @@ PYTHONPATH=src .venv/bin/uvicorn malbolge_lab.api:app --host 127.0.0.1 --port 80
 - [INSTALLATION.md](INSTALLATION.md), [USER_GUIDE.md](USER_GUIDE.md)
 - [ARCHITECTURE.md](ARCHITECTURE.md), [MALBOLGE_LANGUAGE_NOTES.md](MALBOLGE_LANGUAGE_NOTES.md)
 - [SECURITY.md](SECURITY.md), [TESTING.md](TESTING.md), [BENCHMARKS.md](BENCHMARKS.md)
-- [CHANGELOG.md](CHANGELOG.md), [LICENSE](LICENSE)
+- [docs/evidence/](docs/evidence/README.md): phase evidence reports
+- [CHANGELOG.md](CHANGELOG.md), [LICENSE](LICENSE) (MIT)
 
-Not written yet: an evidence report per implementation phase.

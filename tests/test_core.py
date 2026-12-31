@@ -67,9 +67,17 @@ def test_programs_shorter_than_two_instructions_are_rejected(source: str) -> Non
         core.load_program(source)
 
 
-def test_non_graphic_characters_are_rejected() -> None:
+def test_non_graphic_bytes_are_stored_and_fault_only_when_fetched() -> None:
+    # Matches the reference loader: unchecked bytes load fine.
+    mem = core.load_program("(=\x7f")
+    assert mem[2] == 0x7F
+    result = core.run("(=\x7f", max_steps=10_000)
+    assert result.stop_reason in {"fault", "step_limit", "halt"}
+
+
+def test_non_latin1_text_is_rejected() -> None:
     with pytest.raises(core.MalbolgeSyntaxError):
-        core.load_program("(\x7f")
+        core.load_program("(=\u4e2d")
 
 
 def test_non_instruction_character_at_position_is_rejected() -> None:

@@ -34,6 +34,57 @@
           "max_steps": 20000
         }
       ]
+    },
+    {
+      "id": "answer_42",
+      "title": "Answer (prints 42)",
+      "file": "answer_42.mb",
+      "description": "Short published program that prints 42 and halts.",
+      "provenance": "Malbolge 2004 edition package at https://esoteric.sange.fi/orphaned/malbolge/ (sha256 of the file in that package recorded in TESTING.md). README.txt says answer.mal is by mtve. Expected output '42' was observed from the original C interpreter (research/audit) and from this implementation.",
+      "cases": [
+        {
+          "name": "no_input",
+          "stdin_text": "",
+          "expected_output": "42",
+          "match": "exact",
+          "expected_status": "halted",
+          "max_steps": 1000
+        }
+      ]
+    },
+    {
+      "id": "copy_scheffer",
+      "title": "Copy (Lou Scheffer)",
+      "file": "copy_scheffer.mb",
+      "description": "Cat program by Lou Scheffer. Like cat.mb it never halts after end of input; it emits byte 168 forever after the input.",
+      "provenance": "Malbolge 2004 edition package at https://esoteric.sange.fi/orphaned/malbolge/ (sha256 of the file in that package recorded in TESTING.md). README.txt says copy.mal is by Lou Scheffer. Contains 248 padding bytes after the program text that are never executed; the reference loader stores them unchecked.",
+      "cases": [
+        {
+          "name": "abc",
+          "stdin_text": "abc",
+          "expected_output": "abc",
+          "match": "prefix",
+          "expected_status": "step_limit",
+          "max_steps": 20000
+        }
+      ]
+    },
+    {
+      "id": "bottles_99",
+      "title": "99 bottles of beer (uuencoded gzip output)",
+      "file": "bottles_99.mb",
+      "description": "Prints a uuencoded gzip of the 99 bottles lyrics. Decoding the output gives 11,458 bytes of lyrics.",
+      "provenance": "Malbolge 2004 edition package at https://esoteric.sange.fi/orphaned/malbolge/ (sha256 of the file in that package recorded in TESTING.md). README.txt describes bb.mal as producing a uuencoded gzip of the lyrics. Expected output was recorded from the original C interpreter (research/audit) and matches this implementation.",
+      "cases": [
+        {
+          "name": "no_input",
+          "stdin_text": "",
+          "expected_output": "begin 644 /dev/stdout\nM'XL(`#0<BCX\"`Y7:2TX5811%X3ZCJ`$0PWD?)F'+\"4\"X1B-R#5S#]*5A#V5E\nMM^NQ4HWZ\\K]N;X_[\\^7R>'HYSE^/^]/I^3@_'9=OI^/U[O'Q^NKVW?7KJR]W\nM/TYO=YV.A_/KT_7QZ^[EY?A^.>Z>S[^?'MX>V8]>^>D*;OC7\"[@YU!QHCMYL\nM:C8T6V\\6-0N:I3>3F@G-U)M!S8!FZ$VGID/3]:91TZ!I>O.&FC?0O)&;>PO-\nM!8=6=VC)H06'5G=HR:$%AU9W:,FA!8=6=VC)H06'5G=HR:$%AU9W:,FA!8=6\nM=VC)H06'5G=HR:$%AU9W:,FA!8=6=VC(H0&'1G=HR*$!AT9W:,BA`8=&=VC(\nMH0&'1G=HR*$!AT9W:,BA`8=&=VC(H0&'1G=HR*$!AT9W:,BA`8=&=VC(H0&'\nM1G>HR:$&AUIWJ,FA!H=:=ZC)H0:'6G>HR:$&AUIWJ,FA!H=:=ZC)H0:'6G>H\nMR:$&AUIWJ,FA!H=:=ZC)H0:'6G>HR:$&AUIWJ,BA`H=*=ZC(H0*'2G>HR*$\"\nMATIWJ,BA`H=*=ZC(H0*'2G>HR*$\"ATIWJ,BA`H=*=ZC(H0*'2G>HR*$\"ATIW\nMJ,BA`H=*=RC)H02'4G<HR:$$AU)W*,FA!(=2=RC)H02'4G<HR:$$AU)W*,FA\nM!(=2=RC)H02'4G<HR:$$AU)W*,FA!(=2=RC)H02'4G<HR*$`AT)W*,BA`(=\"\nM=RC(H0\"'0G<HR*$`AT)W*,BA`(=\"=RC(H0\"'0G<HR*$`AT)W*,BA`(=\"=RC(\nMH0\"'0G<HR*$`AT)WR,DA!X=<=\\C)(0>'7'?(R2$'AUQWR,DA!X=<=\\C)(0>'\nM7'?(R2$'AUQWR,DA!X=<=\\C)(0>'7'?(R2$'AUQWR,DA!X=<=\\C((0.'3'?(\nMR\"$#ATQWR,@A`X=,=\\C((0.'3'?(R\"$#ATQWR,@A`X=,=\\C((0.'3'?(R\"$#\nMATQWR,@A`X=,=\\C((0.'3'>(&*)3C/KA!#J;`$<3]%U(VH2$/4A]NX%V&V\"S\nM05]7I&5%6%74%Q!H_0\"6#_29`DT48)Z@#PEH1``#`OW?__O$__[\\#RZ_?QAK\n3G\\_'S_/SZ>./_`,BF%T\"PBP`````\n`\nend\n\n",
+          "match": "exact",
+          "expected_status": "halted",
+          "max_steps": 100000
+        }
+      ]
     }
   ]
 }

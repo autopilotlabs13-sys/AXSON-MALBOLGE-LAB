@@ -1,0 +1,35 @@
+reference/orig_malbolge.c: OK
+reference/sange/malbolge.c: OK
+reference/sange/malbolge.txt: OK
+reference/sange/README.txt: OK
+reference/sange/answer.mal: OK
+reference/sange/bb.mal: OK
+reference/sange/copy.mal: OK
+reference/sange/nop.mal: OK
+wrote instr_malbolge.c 5183
+{
+  "table_lengths": [
+    94,
+    94
+  ],
+  "xlat2_matches_core": true,
+  "xlat1_is_permutation": true,
+  "crazy_mismatches_of_20000_random_pairs": 0,
+  "opcode_mapping_matches_orig_switch": true,
+  "defined_ops_equal_orig_set": true,
+  "source_validation_equivalent_all_chars_positions": true,
+  "fixed_programs": {
+    "hello": "agree",
+    "cat_abc": "agree",
+    "copy_mal_abc": "agree",
+    "nop_mal": "agree",
+    "answer_mal": "agree"
+  },
+  "fuzz_programs": 400,
+  "fuzz_status_distribution_mine": {
+    "fault": 274,
+    "halt": 126
+  },
+  "fuzz_disagreements": 0,
+  "fuzz_first_disagreements": []
+}

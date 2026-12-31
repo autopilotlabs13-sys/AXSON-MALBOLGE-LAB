@@ -9,14 +9,14 @@ from malbolge_lab.library import ProgramLibrary
 
 @pytest.fixture()
 def client(tmp_path, library: ProgramLibrary):  # type: ignore[no-untyped-def]
-    with TestClient(create_app(library, tmp_path / "api.sqlite3")) as c:
+    with TestClient(create_app(library, tmp_path / "api.sqlite3"), base_url="http://127.0.0.1") as c:
         yield c
 
 
 def test_health_and_programs(client: TestClient) -> None:
     assert client.get("/api/health").json()["status"] == "ok"
     ids = [p["id"] for p in client.get("/api/programs").json()]
-    assert ids == ["cat", "hello_cooke"]
+    assert ids == ["answer_42", "bottles_99", "cat", "copy_scheffer", "hello_cooke"]
 
 
 def test_program_detail_includes_source(client: TestClient) -> None:
@@ -48,7 +48,7 @@ def test_timeout_above_limit_is_rejected(client: TestClient) -> None:
 
 
 def test_validate_program(client: TestClient) -> None:
-    body = client.post("/api/programs/cat/validate").json()
+    body = client.post("/api/programs/cat/validate", json={}).json()
     assert body["passed"] is True and len(body["reports"]) == 1
 
 
@@ -84,3 +84,23 @@ def test_experiment_create_and_list(client: TestClient) -> None:
 def test_unknown_api_route_is_json_404(client: TestClient) -> None:
     resp = client.get("/api/does-not-exist")
     assert resp.status_code == 404 and resp.json()["detail"]
+
+
+def test_rebinding_host_header_is_rejected(client: TestClient) -> None:
+    # DNS rebinding: a page on evil.example resolving to 127.0.0.1 must not reach the API.
+    resp = client.get("/api/health", headers={"host": "evil.example"})
+    assert resp.status_code == 400
+
+
+def test_loopback_host_header_is_accepted(client: TestClient) -> None:
+    assert client.get("/api/health", headers={"host": "localhost:8000"}).status_code == 200
+
+
+def test_post_without_json_content_type_is_refused(client: TestClient) -> None:
+    resp = client.post("/api/run", content='{"program_id":"hello_cooke"}',
+                       headers={"content-type": "text/plain"})
+    assert resp.status_code == 415
+
+
+def test_delete_method_requires_json_too(client: TestClient) -> None:
+    assert client.request("DELETE", "/api/programs/cat", content=b"", headers={"content-type": "text/plain"}).status_code == 415

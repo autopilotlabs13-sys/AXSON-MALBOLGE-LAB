@@ -38,11 +38,19 @@ CREATE TABLE IF NOT EXISTS experiments (
 
 
 class Store:
+    BUSY_TIMEOUT_S = 10.0
+
     def __init__(self, path: Path | str) -> None:
         self.path = str(path)
-        self._conn = sqlite3.connect(self.path)
+        # timeout: wait for locks held by other connections instead of failing at once.
+        self._conn = sqlite3.connect(self.path, timeout=self.BUSY_TIMEOUT_S, isolation_level=None)
         self._conn.row_factory = sqlite3.Row
+        self._conn.execute("PRAGMA foreign_keys = ON")
+        self._conn.execute("PRAGMA journal_mode = WAL")  # readers do not block the writer
         self._conn.executescript(SCHEMA)
+
+    def integrity_check(self) -> str:
+        return str(self._conn.execute("PRAGMA integrity_check").fetchone()[0])
 
     def close(self) -> None:
         self._conn.close()
@@ -54,6 +62,7 @@ class Store:
         self.close()
 
     def save_benchmark(self, record: BenchmarkRecord) -> None:
+        """Insert one complete benchmark record in a single transaction."""
         self._conn.execute(
             "INSERT INTO benchmarks (id, created_at, program_id, case_name, all_passed, wall_median_s, document)"
             " VALUES (?, ?, ?, ?, ?, ?, ?)",
@@ -67,7 +76,6 @@ class Store:
                 json.dumps(record.to_dict(), sort_keys=True),
             ),
         )
-        self._conn.commit()
 
     def list_benchmarks(self, limit: int = 50) -> list[dict[str, Any]]:
         rows = self._conn.execute(
@@ -108,7 +116,6 @@ class Store:
                 benchmark_id,
             ),
         )
-        self._conn.commit()
         return int(cur.lastrowid or 0)
 
     def list_experiments(self, limit: int = 100) -> list[dict[str, Any]]:

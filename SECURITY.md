@@ -2,31 +2,59 @@
 
 ## Threat model
 
-Malbolge programs and HTTP requests are untrusted input. The interpreter does no
-I/O beyond explicit stdin bytes. Program execution is isolated by
-`runtime.run_isolated`.
+Malbolge programs and HTTP requests are untrusted. The interpreter performs no
+I/O beyond explicit stdin bytes. Execution is isolated by `runtime.run_isolated`.
+The API is for a single user on the local machine.
 
-## Controls in place
+## Controls (status is stated per control; see docs/evidence for the evidence)
 
-- Each run is a new child process started from an argument list (`shell=False`), with a minimal environment and a fresh temporary working directory removed afterwards.
-- Wall-clock timeout enforced by the parent; the child is killed on expiry.
-- Deterministic step budget and output cap enforced in the child.
-- Source capped at 64 KiB and stdin at 1 MiB, rejected before any process starts.
-- Source validation rejects non-graphic and non-instruction characters before execution.
-- Library ids and file names validated by pattern; sources read only from the library directory (path traversal tested).
-- API: request bodies and timeouts bounded by Pydantic models; benchmark repeats and warm-ups bounded; SPA fallback only serves files that resolve inside `web/dist` (checked with encoded traversal attempts); unknown `/api/` paths return JSON 404.
-- Experiment and benchmark ids are validated by lookup; unknown references are rejected.
+| Control | Status |
+|---|---|
+| Child process per run, own process group, minimal environment, temporary working directory removed afterwards | Verified |
+| Wall-clock timeout; the whole process group is killed on expiry | Verified (tests) |
+| Deterministic instruction budget and output cap, enforced in the worker | Verified (tests) |
+| Resident memory limit, enforced by the parent polling `ps` every 100 ms; default 512 MiB; reports `memory_limit` | Verified enforcement path (test with a 1 MiB limit). **A watchdog, not a hard kernel limit.** |
+| CPU-time limit (`RLIMIT_CPU` = timeout + 2 s, applied in the worker) | Settable on macOS (probed). A backstop only: for a CPU-bound program the wall-clock timeout fires first. **End-to-end enforcement not tested.** |
+| Source ≤ 64 KiB, stdin ≤ 1 MiB, rejected before any process starts | Verified |
+| Source validation identical to the original's rule for printable characters | Verified (exhaustive, Phase 1) |
+| No shell: every subprocess is started from an argument list | Verified (source sweep) |
+| No `eval`, `exec`, pickle, YAML loading, CORS | Verified (source sweep) |
+| Library ids and file names validated by pattern; reads only inside the library directory | Verified (tests) |
+| API bound to 127.0.0.1 (`python -m malbolge_lab.serve` refuses other hosts) | Verified (launcher refusal; socket listen check) |
+| Host header allowlist (`127.0.0.1`, `localhost`, `[::1]`) against DNS rebinding | Verified (test; live probe returned 400 for `evil.example`) |
+| POST/PUT/PATCH/DELETE require `application/json` (415 otherwise) | Verified (tests) |
+| At most 4 concurrent isolated runs; a request waits 30 s, then 503 | Implemented. **503 path not tested.** |
+| One benchmark at a time (lock, 2-minute wait) | Verified (overlap test; mutation check) |
+| Benchmark records written only when complete | Verified (crash test) |
+| Authentication and authorisation | **Not implemented.** The service must stay on loopback. |
+| OS-level sandbox (seccomp, sandbox-exec, container) | **Not implemented.** |
 
-## Platform limits (honest)
+## Platform notes (macOS)
 
-- **Memory**: `RLIMIT_AS` is applied on POSIX where the OS honours it. macOS largely ignores it, so memory is not strictly bounded on the development machine. Use a container or VM for hostile input.
-- **Filesystem and network**: the worker is not sandboxed at the OS level. The current interpreter does not open files or sockets.
-- **CPU**: only the wall-clock timeout is enforced; no CPU quota.
-- **Windows**: `resource` is unavailable; memory limits and CPU metrics are not applied and are reported as unavailable.
-- **Threads**: `preexec_fn` is not thread-safe. The API does not serialise concurrent runs.
+- `RLIMIT_AS`, `RLIMIT_DATA` and `RLIMIT_RSS` cannot be set on this platform
+  (Python raises `ValueError: current limit exceeds maximum limit`). That is
+  why memory is limited by polling instead. The earlier version silently
+  ignored the failure; the current runtime reports `memory_limit` when it kills
+  a process, and `peak_rss_kb` is recorded for every run.
+- `RLIMIT_CPU` can be set on macOS.
+- Windows has no `resource` module: CPU limits are not applied there.
 
-## API exposure
+## Running the API
 
-- **No authentication, no authorisation, no rate limiting, no CORS policy.** The documented command binds to `127.0.0.1`. Do not expose the service to a network without adding these controls.
-- The dashboard is served from the same origin, so no cross-origin access is enabled.
-- Stored data (benchmarks, experiments) is in a local SQLite file, `data/lab.sqlite3`, which is git-ignored.
+```bash
+.venv/bin/python -m malbolge_lab.serve            # 127.0.0.1:8000 only
+```
+
+Do not put the service behind a proxy or bind it to a network interface. Doing
+so would expose an unauthenticated API. An authenticated deployment would need
+its own design and review.
+
+## Data
+
+Benchmarks and experiment notes are in `data/lab.sqlite3` (git-ignored). The
+database runs in WAL mode with a 10-second busy timeout.
+
+## Known residual risks
+- A bug in the interpreter would not be contained at OS level.
+- The memory watchdog can miss a short spike between polls.
+- Concurrency across several server processes sharing one database is untested.

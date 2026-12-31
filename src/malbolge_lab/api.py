@@ -11,11 +11,13 @@ authentication, so do not expose it to a network (see SECURITY.md).
 from __future__ import annotations
 
 import os
+import threading
 from pathlib import Path
 from typing import Any, Literal
 
-from fastapi import FastAPI, HTTPException, Query
-from fastapi.responses import FileResponse, PlainTextResponse
+from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi.middleware.trustedhost import TrustedHostMiddleware
+from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -30,6 +32,10 @@ DIST_DIR = PROJECT_ROOT / "web" / "dist"
 
 MAX_API_TIMEOUT_S = 30.0
 MAX_API_STEPS = 10_000_000
+MAX_CONCURRENT_RUNS = 4          # isolated child processes running at once
+RUN_SLOT_WAIT_S = 30.0           # how long a request waits for a free slot
+LOOPBACK_HOSTS = ["127.0.0.1", "localhost", "[::1]"]
+ALLOWED_HOSTS = ["127.0.0.1", "localhost", "[::1]"]  # Host header allowlist (DNS-rebinding defence)
 
 
 class RunRequest(BaseModel):
@@ -64,8 +70,25 @@ def create_app(library: ProgramLibrary | None = None, db_path: Path | None = Non
     # Create the schema once at startup so later requests only open connections.
     Store(db).close()
 
+    run_slots = threading.BoundedSemaphore(MAX_CONCURRENT_RUNS)
+    benchmark_lock = threading.Lock()  # one benchmark at a time keeps timings comparable
+
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=ALLOWED_HOSTS)
+
+    @app.middleware("http")
+    async def require_json_body(request: Request, call_next: Any) -> Response:
+        if request.method in {"POST", "PUT", "PATCH", "DELETE"}:
+            ctype = request.headers.get("content-type", "").split(";")[0].strip().lower()
+            if ctype != "application/json":
+                return JSONResponse({"detail": "Content-Type must be application/json"}, status_code=415)
+        return await call_next(request)
+
     def store() -> Store:
         return Store(db)
+
+    def acquire_run_slot() -> None:
+        if not run_slots.acquire(timeout=RUN_SLOT_WAIT_S):
+            raise HTTPException(status_code=503, detail="too many concurrent runs; try again")
 
     def program_or_404(pid: str) -> None:
         try:
@@ -98,18 +121,26 @@ def create_app(library: ProgramLibrary | None = None, db_path: Path | None = Non
             source = lib.source(req.program_id)
         else:
             source = req.source or ""
-        outcome = run_isolated(
-            source,
-            req.stdin_text.encode("utf-8"),
-            timeout_s=req.timeout_s,
-            max_steps=req.max_steps,
-        )
+        acquire_run_slot()
+        try:
+            outcome = run_isolated(
+                source,
+                req.stdin_text.encode("utf-8"),
+                timeout_s=req.timeout_s,
+                max_steps=req.max_steps,
+            )
+        finally:
+            run_slots.release()
         return outcome.to_dict()
 
     @app.post("/api/programs/{pid}/validate")
     def validate_program(pid: str, timeout_s: float = Query(default=5.0, gt=0, le=MAX_API_TIMEOUT_S)) -> dict[str, Any]:
         program_or_404(pid)
-        reports = lab.run_program(lib, pid, timeout_s=timeout_s)
+        acquire_run_slot()
+        try:
+            reports = lab.run_program(lib, pid, timeout_s=timeout_s)
+        finally:
+            run_slots.release()
         return {
             "program_id": pid,
             "passed": all(r.passed for r in reports),
@@ -119,6 +150,8 @@ def create_app(library: ProgramLibrary | None = None, db_path: Path | None = Non
     @app.post("/api/benchmarks", status_code=201)
     def create_benchmark(req: BenchmarkRequest) -> dict[str, Any]:
         program_or_404(req.program_id)
+        if not benchmark_lock.acquire(timeout=RUN_SLOT_WAIT_S * 4):
+            raise HTTPException(status_code=503, detail="another benchmark is running; try again")
         try:
             record = benchmark.run_benchmark(
                 lib,
@@ -132,6 +165,8 @@ def create_app(library: ProgramLibrary | None = None, db_path: Path | None = Non
             )
         except ValueError as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
+        finally:
+            benchmark_lock.release()
         with store() as s:
             s.save_benchmark(record)
         return record.to_dict()

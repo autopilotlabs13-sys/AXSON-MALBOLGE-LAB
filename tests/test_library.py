@@ -9,7 +9,7 @@ from malbolge_lab.library import LibraryError, ProgramLibrary
 
 
 def test_library_lists_genuine_programs(library: ProgramLibrary) -> None:
-    assert library.ids() == ["cat", "hello_cooke"]
+    assert library.ids() == ["answer_42", "bottles_99", "cat", "copy_scheffer", "hello_cooke"]
 
 
 def test_source_is_preserved_byte_for_byte(library: ProgramLibrary) -> None:
